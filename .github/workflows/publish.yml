@@ -1,0 +1,48 @@
+name: Publish resolvewhy 0.1.0rc1
+on:
+  push:
+    branches: [publish/v0.1.0rc1]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/publish/v0.1.0rc1'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Tag the tested main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TARGET: 06169d056037b5c44eae0e0d6ff8c66af18b3ab1
+        run: |
+          set -eu
+          if ! gh api "repos/$REPO/git/ref/tags/v0.1.0rc1" >/dev/null 2>&1; then
+            gh api -X POST "repos/$REPO/git/refs" -f ref=refs/tags/v0.1.0rc1 -f sha="$TARGET"
+          fi
+          test "$(gh api "repos/$REPO/git/ref/tags/v0.1.0rc1" --jq .object.sha)" = "$TARGET"
+  publish:
+    needs: tag
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - name: Retrieve and verify tested distributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          gh api "repos/$REPO/actions/artifacts/15351253369/zip" > artifacts.zip
+          echo '4ddf3e90f70c78087c9501fe601e0bcb969340e0a14f144565b20a4457c18449  artifacts.zip' | sha256sum -c -
+          unzip -q artifacts.zip -d artifacts
+          (cd artifacts && sha256sum -c SHA256SUMS && grep -Fx 06169d056037b5c44eae0e0d6ff8c66af18b3ab1 BUILD-INFO.txt)
+          mkdir dist
+          cp artifacts/resolvewhy-0.1.0rc1-py3-none-any.whl artifacts/resolvewhy-0.1.0rc1.tar.gz dist/
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
