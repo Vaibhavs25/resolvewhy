@@ -52,3 +52,26 @@ they do not by themselves establish bit-for-bit reproducible artifacts.
 - [ ] Inspect the final diff for unrelated changes and confirm the working tree
       is clean.
 - [ ] Obtain explicit approval before pushing release commits or tags.
+
+## Verification record for v0.1.0rc1
+
+The tagged revision is `06169d056037b5c44eae0e0d6ff8c66af18b3ab1`.
+The checklist above is reusable for future candidates. The results below apply
+to this revision.
+
+- [x] All 11 [CI jobs](https://github.com/Vaibhavs25/resolvewhy/actions/runs/46364071327) passed, including Linux and Windows tests on Python 3.10–3.12, research reproducibility, quality and security checks, and isolated wheel and sdist installation tests.
+- [x] Reviewed the production-readiness contract, README, security policy, documented limitations, candidate merge diff and clean tagged checkout. The release covers the documented finite fragment. H2e remains untested.
+- [x] Confirmed the documented limits in the implementation: 2 MiB, depth 64, 200,000 JSON values, a default 100,000 search states and 128 core solver invocations.
+- [x] Verified the original Python 3.12 CI artifact archive (ID `15351253369`), both distribution digests and the build commit. The wheel metadata declares version `0.1.0rc1`, Python `>=3.10,<3.13` and the `pip-resolvelib` extra.
+- [x] Installed the original wheel in a fresh Python 3.12.14 environment outside the source checkout. The README example returned `VERIFIED_SAT` and `pip check` reported no broken requirements.
+
+The original build recorded Python 3.12.16, pip 26.2.1, build 1.6.1 and twine 7.0.0. The sdist pins setuptools 84.0.0.
+
+| Distribution | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `resolvewhy-0.1.0rc1-py3-none-any.whl` | 69,860 | `326c7b4ef091f01308e0446f289be546ad92abd750929e26182ef9bfe295ceca` |
+| `resolvewhy-0.1.0rc1.tar.gz` | 88,377 | `7ace91c77c52c4c93c7545543859b03802bd83cdd3060c7d3a983bdb107168df` |
+
+- [ ] Publish both tested files to PyPI and match the public SHA-256 digests to this table.
+- [ ] Install the pinned version from public PyPI in a fresh supported environment and run the README example.
+- [ ] Add the verified PyPI installation command to the README and publish the GitHub pre-release for the existing tag.
