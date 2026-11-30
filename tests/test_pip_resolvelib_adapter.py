@@ -253,6 +253,52 @@ class SemanticResolverIntegrationTests(unittest.TestCase):
         self.assertTrue(view.activation is not None)
         self.assertEqual(view.activation.kind, "atom")
 
+    def test_mixed_marker_boolean_precedence_matches_packaging(self):
+        from resolvewhy.solving.semantics import eval_marker
+
+        requirement = Requirement(
+            'pkg; python_version < "3.11" or os_name == "posix" '
+            'and implementation_name == "cpython"'
+        )
+        view = DefaultPipSemantics().requirement_view(requirement)
+        self.assertTrue(view.complete)
+        self.assertIsNotNone(view.activation)
+        runtime = replace(
+            self.context().runtime_context,
+            python_version="3.10",
+            marker_values=(
+                ("implementation_name", "PyPy"),
+                ("os_name", "nt"),
+                ("python_version", "3.10"),
+            ),
+        )
+        self.assertTrue(requirement.marker.evaluate(environment=dict(runtime.marker_values)))
+        self.assertTrue(eval_marker(view.activation, runtime))
+        self.assertEqual(view.activation.kind, "or")
+
+    def test_parenthesized_marker_boolean_precedence_matches_packaging(self):
+        from resolvewhy.solving.semantics import eval_marker
+
+        requirement = Requirement(
+            'pkg; (python_version < "3.11" or os_name == "posix") '
+            'and implementation_name == "cpython"'
+        )
+        view = DefaultPipSemantics().requirement_view(requirement)
+        self.assertTrue(view.complete)
+        self.assertIsNotNone(view.activation)
+        runtime = replace(
+            self.context().runtime_context,
+            python_version="3.10",
+            marker_values=(
+                ("implementation_name", "PyPy"),
+                ("os_name", "nt"),
+                ("python_version", "3.10"),
+            ),
+        )
+        self.assertFalse(requirement.marker.evaluate(environment=dict(runtime.marker_values)))
+        self.assertFalse(eval_marker(view.activation, runtime))
+        self.assertEqual(view.activation.kind, "and")
+
     def test_conjunctive_version_constraints_and_exclusion_are_not_dropped(self):
         semantics = DefaultPipSemantics()
         view = semantics.requirement_view(Requirement("c>=1,!=1.5,<3"))
@@ -285,6 +331,107 @@ class SemanticResolverIntegrationTests(unittest.TestCase):
         self.assertTrue(view.complete)
         self.assertIsNone(view.activation)
         self.assertEqual(view.extra_context, ("feature-name",))
+
+    def test_root_extra_marker_without_parent_is_incomplete(self):
+        from resolvewhy.adapters.pip_resolvelib.capture import (
+            CaptureBuffer,
+            CapturedRun,
+            MatchEvent,
+            RequirementEvent,
+        )
+        from resolvewhy.adapters.pip_resolvelib.normalize import normalize_capture
+
+        root = Requirement('pkg==1.0; extra == "feature"')
+        view = DefaultPipSemantics().requirement_view(root)
+        self.assertTrue(view.complete)
+        self.assertEqual(view.extra_context, ("feature",))
+
+        buffer = CaptureBuffer()
+        buffer.requirements.append(
+            RequirementEvent(buffer.next_sequence(), root, None)
+        )
+        buffer.matches.append(
+            MatchEvent(buffer.next_sequence(), "pkg", FakeCandidate("pkg", Version("1.0")))
+        )
+        buffer.outcome = "resolved"
+        trace = normalize_capture(
+            CapturedRun(buffer=buffer, resolver_result=object(), native_error=None),
+            self.context(),
+        )
+        root_observations = [
+            item for item in trace.evidence_state.observations
+            if item.kind == "resolver-requirement"
+        ]
+        self.assertEqual(len(root_observations), 1)
+        self.assertEqual(root_observations[0].state, EvidenceStateKind.INCOMPLETE)
+        self.assertEqual(trace.evidence_state.overall, EvidenceStateKind.INCOMPLETE)
+
+    def test_extra_and_python_runtime_marker_preserves_both_conditions(self):
+        from resolvewhy.solving.semantics import eval_marker
+
+        requirement = Requirement(
+            'c; extra == "Feature_Name" and python_version >= "3.11"'
+        )
+        view = DefaultPipSemantics().requirement_view(requirement)
+        self.assertTrue(view.complete)
+        self.assertEqual(view.extra_context, ("feature-name",))
+        self.assertIsNotNone(view.activation)
+        self.assertTrue(eval_marker(view.activation, self.context().runtime_context))
+        old_python = replace(
+            self.context().runtime_context,
+            python_version="3.10",
+            marker_values=(("platform_machine", "x86_64"), ("python_version", "3.10")),
+        )
+        self.assertFalse(eval_marker(view.activation, old_python))
+
+    def test_extra_and_nested_runtime_boolean_group(self):
+        from resolvewhy.solving.semantics import eval_marker
+
+        requirement = Requirement(
+            'c; extra == "feature" and '
+            '(python_version >= "3.11" or sys_platform == "win32")'
+        )
+        view = DefaultPipSemantics().requirement_view(requirement)
+        self.assertTrue(view.complete)
+        self.assertEqual(view.extra_context, ("feature",))
+        self.assertEqual(view.activation.kind, "or")
+        self.assertTrue(eval_marker(view.activation, self.context().runtime_context))
+
+    def test_extra_disjunction_remains_incomplete(self):
+        view = DefaultPipSemantics().requirement_view(
+            Requirement('c; extra == "feature" or python_version >= "3.11"')
+        )
+        self.assertFalse(view.complete)
+        self.assertFalse(view.extra_context)
+        self.assertTrue(
+            any("disjunction" in reason for reason in view.unsupported_reasons)
+        )
+
+    def test_two_extra_conjuncts_are_not_misread_as_alternatives(self):
+        view = DefaultPipSemantics().requirement_view(
+            Requirement('c; extra == "one" and extra == "two"')
+        )
+        self.assertFalse(view.complete)
+        self.assertFalse(view.extra_context)
+        self.assertTrue(
+            any("multiple extra predicates" in reason for reason in view.unsupported_reasons)
+        )
+
+    def test_extra_inequality_remains_incomplete(self):
+        view = DefaultPipSemantics().requirement_view(
+            Requirement('c; extra != "feature"')
+        )
+        self.assertFalse(view.complete)
+        self.assertFalse(view.extra_context)
+        self.assertTrue(
+            any("unsupported extra marker comparison" in reason for reason in view.unsupported_reasons)
+        )
+
+    def test_marker_free_requirement_stays_unconditional(self):
+        view = DefaultPipSemantics().requirement_view(Requirement("c"))
+        self.assertTrue(view.complete)
+        self.assertEqual(view.extra_context, ())
+        self.assertIsNone(view.activation)
 
     def test_unsupported_compatible_release_with_extras_is_incomplete(self):
         view = DefaultPipSemantics().requirement_view(Requirement("c[feature]~=1.4.5rc1"))

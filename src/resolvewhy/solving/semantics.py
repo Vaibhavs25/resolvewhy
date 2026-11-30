@@ -88,6 +88,9 @@ def version_satisfies(value: str, operator: str, rhs: str) -> bool:
     if operator == "!=":
         return left != right
     if operator == "<":
+        # An exclusive final-release bound excludes its own prereleases.
+        if right.pre_rank == 3 and left.release == right.release:
+            return False
         return left < right
     if operator == "<=":
         return left <= right
@@ -117,6 +120,22 @@ def _marker_value(context: RuntimeContext, variable: str) -> str:
 def eval_marker(marker: MarkerExpression | None, context: RuntimeContext) -> bool:
     if marker is None:
         return True
+
+    # A PEP 508 "extra" predicate is not an environment-global property.
+    # The verified fragment models it only through the selected parent's
+    # DependencyEdge.extra_context. Reject raw "extra" atoms anywhere in a
+    # runtime marker tree (including short-circuited branches) so a supplied
+    # runtime marker value cannot forge parent-scoped activation.
+    def contains_extra(expr: MarkerExpression) -> bool:
+        if expr.kind == "atom":
+            return expr.atom is not None and expr.atom.variable.lower() == "extra"
+        return any(contains_extra(child) for child in expr.children)
+
+    if contains_extra(marker):
+        raise SemanticGap(
+            "unsupported_extra_marker_semantics",
+            "extra marker atoms require parent-scoped dependency-edge semantics",
+        )
 
     def evaluate(expr: MarkerExpression) -> bool:
         if expr.kind == "atom":

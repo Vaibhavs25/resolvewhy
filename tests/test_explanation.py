@@ -135,6 +135,19 @@ class ExplanationTests(unittest.TestCase):
             VerificationStatus.INSUFFICIENT_EVIDENCE,VerificationStatus.INVALID_TRACE})
         return problem_for(trace),result
 
+    def test_verified_explanation_rejects_other_problem_with_same_ids(self):
+        problem, result = self.verified(make_trace())
+        changed = replace(problem.candidates[0], version="9.0")
+        with self.assertRaisesRegex(ValueError, "differs"):
+            build_explanation(replace(problem, candidates=(changed,)), result)
+
+    def test_internal_error_identifies_verifier_failure(self):
+        problem, result = self.verified(make_trace())
+        error = replace(result, status=VerificationStatus.INTERNAL_ERROR, independently_verified=False)
+        text = render_explanation(build_explanation(problem, error))
+        self.assertIn("internal verifier error", text)
+        self.assertNotIn("failed structural or semantic validation", text)
+
     def test_model_construction(self):
         p,r=self.verified(make_trace())
         e=build_explanation(p,r)

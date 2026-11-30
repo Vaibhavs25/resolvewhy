@@ -28,14 +28,15 @@ The canonical production fixture can be decoded, independently verified, and
 rendered without invoking a package resolver:
 
 ```python
-from pathlib import Path
+from importlib.resources import files
 
 from resolvewhy.explanation import build_explanation, render_explanation
 from resolvewhy.solving import SemanticProblem
 from resolvewhy.trace import deserialize_trace
 from resolvewhy.verification import verify
 
-trace = deserialize_trace(Path("tests/fixtures/production_trace.json").read_bytes())
+fixture = files("resolvewhy").joinpath("production_trace.json")
+trace = deserialize_trace(fixture.read_bytes())
 result = verify(trace)
 problem = SemanticProblem.from_trace(
     trace,
@@ -72,7 +73,7 @@ do not establish general resolver correctness.
 
 **Phase 4A — Production Independent Verifier:** implemented for the declared finite semantic fragment. The verifier independently reconstructs and evaluates supported production `resolvewhy-trace/1.0` and `1.1` traces and returns typed `VERIFIED_SAT`, `VERIFIED_UNSAT`, `INSUFFICIENT_EVIDENCE`, or `INVALID_TRACE` results. It does not import the research verifier or depend on a resolver.
 
-Phase 4B — Independent Solver + Minimal-Core Engine: implemented and tested for the established finite semantic fragment. The reusable solver operates on a typed semantic problem, independently computes SAT/UNSAT, and provides deterministic subset-minimal core extraction and core verification. Phase 4B does not imply general production readiness. Unsupported semantics continue to fail closed, and the explanation layer, CLI/API, and additional resolver adapters remain future work.
+Phase 4B — Independent Solver + Minimal-Core Engine: implemented and tested for the established finite semantic fragment. The reusable solver operates on a typed semantic problem, independently computes SAT/UNSAT, and provides deterministic subset-minimal core extraction and core verification. Phase 4B does not imply general production readiness. Unsupported semantics continue to fail closed. Phase 5 provides the explanation layer, and the supported Python API is documented in [PUBLIC_API.md](docs/PUBLIC_API.md). A CLI and additional resolver adapters remain future work.
 
 See `docs/PRODUCTION_SEMANTIC_CORE.md`, `docs/PRODUCTION_TRACE_FORMAT.md`, `docs/PRODUCTION_VERIFIER.md`, and `AI_BUILD_CONTEXT.md`.
 

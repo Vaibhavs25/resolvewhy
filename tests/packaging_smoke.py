@@ -6,6 +6,7 @@ import importlib.metadata
 import json
 import os
 import sys
+from importlib.resources import files
 from pathlib import Path
 
 from packaging.specifiers import SpecifierSet
@@ -19,13 +20,18 @@ from resolvewhy.verification import verify
 
 
 def main() -> None:
-    fixture = Path(os.environ["RESOLVEWHY_SMOKE_FIXTURE"])
+    fixture = files("resolvewhy").joinpath("production_trace.json")
+    assert fixture.read_bytes() == Path(os.environ["RESOLVEWHY_SMOKE_FIXTURE"]).read_bytes()
     installed_root = Path(sys.prefix).resolve()
     package_path = Path(resolvewhy.__file__).resolve()
     assert package_path.is_relative_to(installed_root), package_path
 
     distribution = importlib.metadata.distribution("resolvewhy")
     assert distribution.metadata["Name"] == "resolvewhy"
+    assert distribution.metadata["License-Expression"] == "MIT"
+    assert "LICENSE" in distribution.metadata.get_all("License-File", [])
+    license_path, = [path for path in distribution.files or () if str(path).endswith(".dist-info/licenses/LICENSE")]
+    assert "MIT License" in distribution.locate_file(license_path).read_text(encoding="utf-8")
     assert distribution.version == os.environ["RESOLVEWHY_EXPECTED_VERSION"]
     requires_python = distribution.metadata.get("Requires-Python")
     assert requires_python is not None

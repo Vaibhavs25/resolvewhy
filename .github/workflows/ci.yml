@@ -112,6 +112,22 @@ jobs:
             "$GITHUB_WORKSPACE/tests/packaging_smoke.py"
           "$GITHUB_WORKSPACE/.artifact-sdist/bin/python" -m pip check
 
+      - name: Record tested distributions and build toolchain
+        run: |
+          python -VV > dist/BUILD-INFO.txt
+          python -m pip --version >> dist/BUILD-INFO.txt
+          python -m build --version >> dist/BUILD-INFO.txt
+          python -m twine --version >> dist/BUILD-INFO.txt
+          git rev-parse HEAD >> dist/BUILD-INFO.txt
+          wc -c dist/*.whl dist/*.tar.gz >> dist/BUILD-INFO.txt
+          (cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS)
+      - name: Retain verified release-candidate artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: resolvewhy-distributions-python-${{ matrix.python-version }}
+          path: dist/
+          if-no-files-found: error
+
   security:
     runs-on: ubuntu-latest
     steps:
