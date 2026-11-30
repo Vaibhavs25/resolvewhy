@@ -88,6 +88,9 @@ def version_satisfies(value: str, operator: str, rhs: str) -> bool:
     if operator == "!=":
         return left != right
     if operator == "<":
+        # An exclusive final-release bound excludes its own prereleases.
+        if right.pre_rank == 3 and left.release == right.release:
+            return False
         return left < right
     if operator == "<=":
         return left <= right

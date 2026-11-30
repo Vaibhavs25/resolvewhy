@@ -390,3 +390,9 @@ The H2d decision therefore remains:
 - https://github.com/sarugaku/resolvelib/blob/main/src/resolvelib/providers.py
 - https://github.com/sarugaku/resolvelib/blob/main/src/resolvelib/structs.py
 - https://docs.astral.sh/uv/reference/internals/resolver/
+
+## Live CLI comparison
+
+The [offline pip and uv comparison](LIVE_PIP_UV.md) runs both executables on
+the same wheel inventory, checks their structured success outputs, and tests
+the independent verifier with complete and unknown coverage.

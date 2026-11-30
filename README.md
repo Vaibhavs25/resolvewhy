@@ -28,14 +28,15 @@ The canonical production fixture can be decoded, independently verified, and
 rendered without invoking a package resolver:
 
 ```python
-from pathlib import Path
+from importlib.resources import files
 
 from resolvewhy.explanation import build_explanation, render_explanation
 from resolvewhy.solving import SemanticProblem
 from resolvewhy.trace import deserialize_trace
 from resolvewhy.verification import verify
 
-trace = deserialize_trace(Path("tests/fixtures/production_trace.json").read_bytes())
+fixture = files("resolvewhy").joinpath("production_trace.json")
+trace = deserialize_trace(fixture.read_bytes())
 result = verify(trace)
 problem = SemanticProblem.from_trace(
     trace,

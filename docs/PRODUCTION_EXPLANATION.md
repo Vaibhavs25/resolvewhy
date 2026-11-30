@@ -11,7 +11,7 @@ The builder does not invoke the resolver or solver and does not consume resolver
 
 ## 2. Inputs
 build_explanation(problem, verification_result) accepts the immutable production SemanticProblem and the production VerificationResult returned by the independent verifier.
-For authoritative VERIFIED_SAT and VERIFIED_UNSAT, independently_verified must be true. Otherwise construction fails closed.
+For authoritative VERIFIED_SAT and VERIFIED_UNSAT, independently_verified must be true. The problem must match either the verified premises and contexts or the full semantic problem from the same trace. A mismatched input raises ValueError.
 
 ## 3. Output model
 Explanation is an immutable typed model containing result kind, proof quantifier/scope, verified evaluation-domain identifier, runtime-context references, verified semantic constraints, dependency paths, relevant candidates, relevant artifacts, policy facts, evidence facts, a verified subset-minimal core when established, and verification issues/warnings.
@@ -31,6 +31,9 @@ The explanation preserves the conservative result and states that available evid
 
 ### INVALID_TRACE
 The explanation states that structural or semantic trace validation failed. Resolver outcome fields are not presented as proof.
+
+### INTERNAL_ERROR
+The renderer identifies an internal verifier failure separately from an invalid trace.
 
 ## 5. Dependency-path derivation
 Dependency paths are reconstructed only from production semantic objects: SemanticConstraint -> Requirement or DependencyEdge -> Requirement -> parent Candidate.

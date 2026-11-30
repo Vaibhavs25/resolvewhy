@@ -52,6 +52,7 @@ def _base_result(
     core_verified: bool | None = None,
     minimality_verified: bool | None = None,
     independently_verified: bool | None = None,
+    explanation_inputs: tuple[SemanticProblem, ...] = (),
 ) -> VerificationResult:
     claim = trace.proof_claim if trace is not None else None
     evaluation_domain = (
@@ -72,6 +73,7 @@ def _base_result(
     return VerificationResult(
         status=status,
         independently_verified=independently_verified,
+        _explanation_inputs=explanation_inputs,
         proof_claim_id=str(claim.id) if claim is not None else None,
         quantifier=claim.quantifier if claim is not None else None,
         evaluation_domain=evaluation_domain,
@@ -621,6 +623,10 @@ def verify(trace: Trace) -> VerificationResult:
         minimality_verified=minimality_verified,
         branch_results=tuple(result.value for result in solve_result.branch_results),
         independently_verified=True,
+        explanation_inputs=(
+            problem,
+            SemanticProblem.from_trace(trace, trace.semantic_constraints, trace.runtime_contexts, claim.quantifier),
+        ),
     )
 
 

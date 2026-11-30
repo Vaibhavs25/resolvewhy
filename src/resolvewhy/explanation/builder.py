@@ -65,6 +65,8 @@ def build_explanation(problem:SemanticProblem,verification_result:VerificationRe
     auth={VerificationStatus.VERIFIED_SAT,VerificationStatus.VERIFIED_UNSAT}
     if verification_result.status in auth and not verification_result.independently_verified: raise ValueError("authoritative explanation requires an independently verified result")
     if verification_result.status not in auth and verification_result.independently_verified: raise ValueError("non-decision verification states cannot be marked independently verified")
+    if verification_result.status in auth and problem not in verification_result._explanation_inputs:
+        raise ValueError("explanation input differs from the independently verified problem")
     kind=ExplanationKind(verification_result.status.value)
     scope=ExplanationScope(verification_result.quantifier,verification_result.evaluation_domain_id,tuple(sorted(verification_result.evaluation_domain)))
     constraints=_relevant_constraints(problem,verification_result); paths=_dependency_paths(problem,constraints)

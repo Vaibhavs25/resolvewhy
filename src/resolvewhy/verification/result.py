@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 from resolvewhy.model import ProofQuantifier, TraceRef, VerificationStatus
+from resolvewhy.solving.problem import SemanticProblem
 from resolvewhy.validation import ValidationIssue
 
 
@@ -65,6 +66,7 @@ class VerificationResult:
     issues: tuple[VerificationIssue, ...] = ()
     branch_results: tuple[str, ...] = ()
     evaluation_domain_id: str | None = None
+    _explanation_inputs: tuple[SemanticProblem, ...] = field(default=(), repr=False, compare=False)
 
     @property
     def is_verified(self) -> bool:

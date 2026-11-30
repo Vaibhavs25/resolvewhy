@@ -6,6 +6,7 @@ import importlib.metadata
 import json
 import os
 import sys
+from importlib.resources import files
 from pathlib import Path
 
 from packaging.specifiers import SpecifierSet
@@ -19,7 +20,8 @@ from resolvewhy.verification import verify
 
 
 def main() -> None:
-    fixture = Path(os.environ["RESOLVEWHY_SMOKE_FIXTURE"])
+    fixture = files("resolvewhy").joinpath("production_trace.json")
+    assert fixture.read_bytes() == Path(os.environ["RESOLVEWHY_SMOKE_FIXTURE"]).read_bytes()
     installed_root = Path(sys.prefix).resolve()
     package_path = Path(resolvewhy.__file__).resolve()
     assert package_path.is_relative_to(installed_root), package_path

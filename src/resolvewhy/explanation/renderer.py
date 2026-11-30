@@ -11,6 +11,8 @@ def render_explanation(explanation:Explanation)->str:
     if explanation.kind.value=="VERIFIED_UNSAT": lines += ["","Verified semantic premises:"]
     elif explanation.kind.value=="VERIFIED_SAT": lines += ["","Verified semantic information:"]
     elif explanation.kind.value=="INSUFFICIENT_EVIDENCE": lines += ["","Evidence status:","The available evidence is insufficient for an independent SAT/UNSAT conclusion."]
+    elif explanation.kind.value=="INTERNAL_ERROR":
+        lines += ["", "Verifier error:", "An internal verifier error prevented a conclusion."]
     else: lines += ["","Trace validation:","The trace failed structural or semantic validation; resolver outcome fields are not proof."]
     for constraint in explanation.constraints: lines.append(f"- [{constraint.id}] {constraint.description}")
     if explanation.dependency_paths:

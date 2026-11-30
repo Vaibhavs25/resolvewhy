@@ -1532,6 +1532,29 @@ class ProductionVerifierTests(unittest.TestCase):
         self.assertEqual(verify(sat).status, VerificationStatus.VERIFIED_SAT)
         self.assertEqual(verify(erased).status, VerificationStatus.VERIFIED_UNSAT)
 
+    def test_exclusive_release_bound_through_public_verifier(self):
+        from packaging.specifiers import SpecifierSet
+
+        for candidate, operator, bound in (
+            ("2.0rc1", "<", "2.0"), ("2.0a1", "<", "2.0.0"),
+            ("1.9rc1", "<", "2.0"), ("2.0b1", "<", "2.0rc1"),
+            ("2.0rc1", "<=", "2.0"), ("2.0", "<", "2.0"),
+        ):
+            with self.subTest(candidate=candidate, operator=operator, bound=bound):
+                ctx = _ctx()
+                cand = _candidate("pkg", candidate)
+                req = _req("pkg", operator, bound)
+                literal = SemanticLiteral(kind=SemanticConstraintKind.REQUIREMENT,
+                                          package="pkg", operator=operator, value=bound)
+                constraint = _constraint("c:pkg", SemanticConstraintKind.REQUIREMENT, (literal,),
+                                         TraceRef(ReferenceKind.REQUIREMENT, req.id), "obs:c:pkg")
+                trace = _trace(contexts=(ctx,), requirements=(req,), candidates=(cand,),
+                               domains=(_domain("pkg", ctx, (cand,)),), constraints=(constraint,),
+                               policy=_policy("allow"))
+                matches = SpecifierSet(operator + bound).contains(candidate, prereleases=True)
+                expected = VerificationStatus.VERIFIED_SAT if matches else VerificationStatus.VERIFIED_UNSAT
+                self.assertEqual(verify(trace).status, expected)
+
     def test_altered_prerelease_policy_changes_result(self):
         ctx = _ctx()
         cand = _candidate("pkg", "1.0rc1")
