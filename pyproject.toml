@@ -7,6 +7,8 @@ name = "resolvewhy"
 version = "0.1.0rc1"
 description = "Independently verifiable dependency-resolution explanations"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10,<3.13"
 
 [project.optional-dependencies]

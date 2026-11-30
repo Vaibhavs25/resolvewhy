@@ -28,6 +28,10 @@ def main() -> None:
 
     distribution = importlib.metadata.distribution("resolvewhy")
     assert distribution.metadata["Name"] == "resolvewhy"
+    assert distribution.metadata["License-Expression"] == "MIT"
+    assert "LICENSE" in distribution.metadata.get_all("License-File", [])
+    license_path, = [path for path in distribution.files or () if str(path).endswith(".dist-info/licenses/LICENSE")]
+    assert "MIT License" in distribution.locate_file(license_path).read_text(encoding="utf-8")
     assert distribution.version == os.environ["RESOLVEWHY_EXPECTED_VERSION"]
     requires_python = distribution.metadata.get("Requires-Python")
     assert requires_python is not None
