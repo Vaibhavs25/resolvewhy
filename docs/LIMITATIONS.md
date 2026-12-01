@@ -18,8 +18,9 @@ Resolvewhy is a bounded verification library, not a general package resolver.
   result.
 - The pip/resolvelib adapter records observable evidence; it does not claim
   that a resolver failure or a pip report enumerates every candidate.
-- CLI, HTTP API, hosted service, and additional resolver adapters are not
-  implemented.
+- The published 0.1.0rc1 library has no CLI. The development version adds
+  [Doctor](DOCTOR.md) for pip-based diagnostics on exact pins. HTTP APIs, a
+  hosted service and additional resolver adapters remain future work.
 - H2e maintainer validation is **NOT TESTED**. No generic acknowledgement or
   lack of response is treated as technical validation.
 - The package is not production-ready until the acceptance contract in

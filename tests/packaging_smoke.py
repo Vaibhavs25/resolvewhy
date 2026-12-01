@@ -5,6 +5,8 @@ from __future__ import annotations
 import importlib.metadata
 import json
 import os
+import shutil
+import subprocess
 import sys
 from importlib.resources import files
 from pathlib import Path
@@ -46,6 +48,12 @@ def main() -> None:
     for version in ("3.10", "3.11", "3.12"):
         assert Version(version) in actual_python_support
     assert Version("3.13") not in actual_python_support
+
+    # Exercise the installed console script, including wheel and sdist entry points.
+    command = shutil.which("resolvewhy", path=str(Path(sys.executable).parent))
+    assert command, "missing resolvewhy console script"
+    help_text = subprocess.check_output([command, "doctor", "--help"], text=True)
+    assert "--requirements" in help_text and "--wheelhouse" in help_text
 
     trace = deserialize_trace(fixture.read_bytes())
     assert verify(trace).status.value == "VERIFIED_SAT"
