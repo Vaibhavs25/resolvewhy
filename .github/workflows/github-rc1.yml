@@ -1,0 +1,51 @@
+name: Publish GitHub pre-release v0.1.0rc1
+on:
+  push:
+    branches: [release/github-rc1]
+    paths: [.github/workflows/github-rc1.yml]
+permissions: {}
+concurrency: publish-github-rc1
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: Vaibhavs25/resolvewhy
+      GH_TOKEN: ${{ github.token }}
+      TAG: v0.1.0rc1
+      TARGET: 06169d056037b5c44eae0e0d6ff8c66af18b3ab1
+    steps:
+      - name: Verify the tag and original CI distributions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$TARGET"
+          gh api "repos/$GH_REPO/actions/artifacts/15351253369/zip" > original.zip
+          echo '4ddf3e90f70c78087c9501fe601e0bcb969340e0a14f144565b20a4457c18449  original.zip' | sha256sum -c -
+          unzip -q original.zip -d dist
+          cd dist
+          grep -Fx "$TARGET" BUILD-INFO.txt
+          sha256sum -c SHA256SUMS
+      - name: Publish the tested artifacts on GitHub
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          ResolveWhy 0.1.0rc1 is a Python library for independently verifying dependency-resolution explanations within its documented finite semantic fragment. This release candidate supports Python 3.10, 3.11 and 3.12.
+
+          The attached wheel and source distribution are the original files from [the tagged commit's CI run](https://github.com/Vaibhavs25/resolvewhy/actions/runs/46364071327). All 11 jobs passed. SHA256SUMS contains the distribution digests, and BUILD-INFO.txt records the build versions and source commit.
+
+          To try the release, download the wheel and install it in a fresh supported Python environment:
+
+          ```bash
+          python -m pip install ./resolvewhy-0.1.0rc1-py3-none-any.whl
+          ```
+
+          Run the [quick start](https://github.com/Vaibhavs25/resolvewhy/blob/v0.1.0rc1/README.md#installation-and-quick-start) to verify the packaged example.
+          EOF
+          gh release create "$TAG" --repo "$GH_REPO" --verify-tag --prerelease --latest=false \
+            --title "ResolveWhy 0.1.0rc1" --notes-file notes.md \
+            dist/resolvewhy-0.1.0rc1-py3-none-any.whl dist/resolvewhy-0.1.0rc1.tar.gz dist/SHA256SUMS dist/BUILD-INFO.txt
