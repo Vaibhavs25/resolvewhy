@@ -22,6 +22,8 @@ The package does not claim protection against every denial-of-service input,
 resolver-specific behavior, dependency supply-chain compromise, or secrets
 embedded in caller-provided traces.
 
+The optional Doctor command runs pip in a subprocess for metadata and version resolution. It ignores pip configuration overrides, accepts plain registry pins, and uses wheel-only dry runs. Use a trusted wheelhouse for local checks.
+
 Security fixes must preserve fail-closed verification and add a regression test
 for the reported behavior.
 

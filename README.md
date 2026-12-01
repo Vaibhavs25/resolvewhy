@@ -2,11 +2,29 @@
 
 **Which Python package requirements conflict, and how can you check the explanation?** ResolveWhy reads a structured record of a dependency-resolution problem, checks the requirements against the recorded candidates, and explains the result. Someone else can replay that check without the original resolver or access to the package index.
 
-[Quick start](#installation-and-quick-start) · [Who uses it?](#who-uses-it) · [Bring your own trace](#bring-your-own-trace) · [Python API](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/PUBLIC_API.md)
+[Diagnose a failed install](#diagnose-a-failed-install) · [Library quick start](#installation-and-quick-start) · [Who uses it?](#who-uses-it) · [Bring your own trace](#bring-your-own-trace) · [Python API](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/PUBLIC_API.md)
 
 ![Two requirements for pkg. Version 1.0 satisfies the requirement below 2.0. Version 2.0 satisfies the requirement at or above 2.0. Neither version satisfies both.](https://raw.githubusercontent.com/Vaibhavs25/resolvewhy/main/docs/assets/version-conflict.png)
 
 In this example, one requirement asks for `pkg >= 2.0` and another for `pkg < 2.0`. The trace records two available versions, 1.0 and 2.0. ResolveWhy checks both candidates and verifies that the two requirements conflict. It also checks that removing either requirement makes the remaining one satisfiable. That's what **subset-minimal** means here. [Inspect the example trace](https://github.com/Vaibhavs25/resolvewhy/blob/main/examples/version-conflict.json)
+
+## Diagnose a failed install
+
+If your project has a pinned `requirements.txt`, **Doctor** can test a one-line fix with pip. This command is available in the development version on GitHub. Install it with Python 3.10–3.12 in a separate virtual environment matching the Python version of the failing project:
+
+```bash
+python -m pip install https://github.com/Vaibhavs25/resolvewhy/archive/refs/heads/main.zip
+resolvewhy doctor -r requirements.txt
+```
+
+For example, `fastapi==0.115.6` on line 1 requires Starlette below 0.42, while line 2 pins `starlette==0.45.2`. Doctor reproduced the conflict and checked this edit with both requirements present:
+
+```diff
+- starlette==0.45.2
++ starlette==0.41.3
+```
+
+Doctor checks resolution for the active Python and platform. You review the diff, edit the file and run your application tests. The command accepts exact pins and uses public PyPI by default. A local wheelhouse is also supported. [Doctor usage, outcomes and validation](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/DOCTOR.md)
 
 ## Installation and quick start
 
@@ -78,7 +96,7 @@ python -m pip install "resolvewhy[pip-resolvelib]==0.1.0rc1"
 
 ## Scope and research
 
-This release is a **Python library** for finite, explicitly recorded candidate sets and environments. It supports documented version comparisons, parent-linked dependencies, selected markers and extras, and scope-specific coverage and provenance. Full pip compatibility, arbitrary build backends, complete lockfile semantics and unbounded environment reasoning remain outside the verified scope. The package exposes Python APIs. A CLI, hosted service and additional resolver adapters are future work. [Limitations](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/LIMITATIONS.md)
+This release is a **Python library** for finite, explicitly recorded candidate sets and environments. It supports documented version comparisons, parent-linked dependencies, selected markers and extras, and scope-specific coverage and provenance. Full pip compatibility, arbitrary build backends, complete lockfile semantics and unbounded environment reasoning remain outside the verified scope. The published 0.1.0rc1 package exposes Python APIs. The development version also includes the pip-based Doctor command described above. [Limitations](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/LIMITATIONS.md)
 
 The offline research harness replays 18 serialized fixtures, including two subset-minimal conflict checks, and runs 250 mutation cases and a 256-world projection experiment. These are repeatable checks over the recorded cases. Portability is partially supported in the tested cases (H2d). External maintainer validation (H2e) remains untested. [Reproducibility index](https://github.com/Vaibhavs25/resolvewhy/blob/main/research/REPRODUCIBILITY_INDEX.md) · [Research findings](https://github.com/Vaibhavs25/resolvewhy/blob/main/research/FINAL_RESEARCH_SYNTHESIS.md)
 
