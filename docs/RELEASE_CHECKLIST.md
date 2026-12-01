@@ -72,7 +72,7 @@ The original build recorded Python 3.12.16, pip 26.2.1, build 1.6.1 and twine 7.
 | `resolvewhy-0.1.0rc1-py3-none-any.whl` | 69,860 | `326c7b4ef091f01308e0446f289be546ad92abd750929e26182ef9bfe295ceca` |
 | `resolvewhy-0.1.0rc1.tar.gz` | 88,377 | `7ace91c77c52c4c93c7545543859b03802bd83cdd3060c7d3a983bdb107168df` |
 
-- [ ] Publish both tested files to PyPI and match the public SHA-256 digests to this table.
-- [ ] Install the pinned version from public PyPI in a fresh supported environment and run the README example.
-- [ ] Add the verified PyPI installation command to the README.
+- [x] Published the wheel and sdist to [PyPI](https://pypi.org/project/resolvewhy/0.1.0rc1/) in [the release workflow](https://github.com/Vaibhavs25/resolvewhy/actions/runs/46365704261/attempts/2). Both public SHA-256 digests matched the table above.
+- [x] Installed `resolvewhy==0.1.0rc1` from public PyPI in a fresh Python 3.12.14 environment. `pip check` passed and the README example returned `VERIFIED_SAT`.
+- [x] Added the verified PyPI installation command to the README.
 - [x] Published the [GitHub pre-release](https://github.com/Vaibhavs25/resolvewhy/releases/tag/v0.1.0rc1) with the original wheel, sdist, SHA256SUMS and BUILD-INFO.txt. Both distribution digests on GitHub match the table above. Downloaded the public wheel and verified it in a fresh Python 3.12 environment. The README example returned `VERIFIED_SAT` and `pip check` passed.

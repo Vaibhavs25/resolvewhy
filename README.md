@@ -11,6 +11,12 @@ compatibility, a hosted service, or general production readiness.
 
 ## Installation and quick start
 
+Install the [0.1.0rc1 release candidate from PyPI](https://pypi.org/project/resolvewhy/0.1.0rc1/) using Python 3.10–3.12.
+
+```bash
+python -m pip install resolvewhy==0.1.0rc1
+```
+
 Download the wheel from the [0.1.0rc1 GitHub pre-release](https://github.com/Vaibhavs25/resolvewhy/releases/tag/v0.1.0rc1). From the download directory, install it with Python 3.10–3.12.
 
 ```bash
