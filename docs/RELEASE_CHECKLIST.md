@@ -74,4 +74,5 @@ The original build recorded Python 3.12.16, pip 26.2.1, build 1.6.1 and twine 7.
 
 - [ ] Publish both tested files to PyPI and match the public SHA-256 digests to this table.
 - [ ] Install the pinned version from public PyPI in a fresh supported environment and run the README example.
-- [ ] Add the verified PyPI installation command to the README and publish the GitHub pre-release for the existing tag.
+- [ ] Add the verified PyPI installation command to the README.
+- [x] Published the [GitHub pre-release](https://github.com/Vaibhavs25/resolvewhy/releases/tag/v0.1.0rc1) with the original wheel, sdist, SHA256SUMS and BUILD-INFO.txt. Both distribution digests on GitHub match the table above. Downloaded the public wheel and verified it in a fresh Python 3.12 environment. The README example returned `VERIFIED_SAT` and `pip check` passed.
