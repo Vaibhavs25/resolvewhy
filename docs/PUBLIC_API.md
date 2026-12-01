@@ -1,6 +1,6 @@
 # Public API and diagnostic contract
 
-This document defines the intended Python API for the proposed `0.1.0rc1`
+This document defines the intended Python API for the published `0.1.0rc1`
 release candidate. It supports Python 3.10, 3.11, and 3.12. It describes a
 bounded verification library, not a package resolver, CLI, HTTP service, or
 ecosystem-wide resolver interface.
@@ -58,6 +58,32 @@ only for `VERIFIED_SAT` and `VERIFIED_UNSAT`.
 JSON-compatible diagnostic representation. The result representation is an
 output report, not a separately versioned interchange format; callers should
 retain the original trace when durable interchange is needed.
+
+## Render a report from a trace
+
+Download the [conflict example](../examples/version-conflict.json), or use a
+trace captured by your integration. Run this Python snippet in the directory
+containing the saved file.
+
+```python
+from pathlib import Path
+
+from resolvewhy.explanation import build_explanation, render_explanation
+from resolvewhy.solving import SemanticProblem
+from resolvewhy.trace import deserialize_trace
+from resolvewhy.verification import verify
+
+trace = deserialize_trace(Path("version-conflict.json").read_bytes())
+result = verify(trace)
+problem = SemanticProblem.from_trace(
+    trace, trace.semantic_constraints, trace.runtime_contexts, trace.proof_claim.quantifier
+)
+print(render_explanation(build_explanation(problem, result)))
+```
+
+For the example, the report identifies requirements `c:ge` and `c:lt`,
+lists the relevant candidates and evidence, and ends with `Verified UNSAT.`
+Use `result.to_json()` for the machine-readable verification report.
 
 ## Errors and adapters
 

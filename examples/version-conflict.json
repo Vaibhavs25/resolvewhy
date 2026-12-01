@@ -1,0 +1,266 @@
+{
+  "artifacts": [],
+  "candidate_domains": [
+    {
+      "candidate_refs": [
+        "cand:pkg:1",
+        "cand:pkg:2"
+      ],
+      "coverage": {
+        "attestation": {
+          "evidence_refs": [
+            {
+              "id": "obs:domain:pkg:env:py311",
+              "kind": "evidence"
+            }
+          ],
+          "kind": "authoritative_finite_domain"
+        },
+        "evidence_refs": [],
+        "status": "complete"
+      },
+      "id": "domain:pkg:env:py311",
+      "identifier": "pkg",
+      "requirement_refs": [],
+      "resolution_policy_ref": "policy:test",
+      "runtime_context_ref": "env:py311",
+      "scope": {
+        "artifact_policy_ref": null,
+        "queries": [],
+        "sources": [
+          "index:test"
+        ]
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "id": "cand:pkg:1",
+      "kind": "registry",
+      "metadata_ref": null,
+      "origin": null,
+      "package": "pkg",
+      "source_ref": "index:test",
+      "version": "1.0"
+    },
+    {
+      "id": "cand:pkg:2",
+      "kind": "registry",
+      "metadata_ref": null,
+      "origin": null,
+      "package": "pkg",
+      "source_ref": "index:test",
+      "version": "2.0"
+    }
+  ],
+  "dependencies": [],
+  "evaluation_domain": {
+    "environment_refs": [
+      "env:py311"
+    ],
+    "evidence_refs": [],
+    "id": "eval:test",
+    "kind": "singleton_environment"
+  },
+  "evidence_state": {
+    "observations": [
+      {
+        "id": "obs:domain:pkg:env:py311",
+        "kind": "candidate-domain",
+        "source_namespace": null,
+        "state": "known_fact",
+        "supports_refs": [
+          {
+            "id": "domain:pkg:env:py311",
+            "kind": "candidate_domain"
+          }
+        ]
+      },
+      {
+        "id": "obs:c:ge",
+        "kind": "constraint-evidence",
+        "source_namespace": null,
+        "state": "known_fact",
+        "supports_refs": [
+          {
+            "id": "c:ge",
+            "kind": "constraint"
+          }
+        ]
+      },
+      {
+        "id": "obs:c:lt",
+        "kind": "constraint-evidence",
+        "source_namespace": null,
+        "state": "known_fact",
+        "supports_refs": [
+          {
+            "id": "c:lt",
+            "kind": "constraint"
+          }
+        ]
+      }
+    ],
+    "overall": "known_fact"
+  },
+  "incompatibilities": [],
+  "proof_claim": {
+    "branch_ref": null,
+    "claimed_core_refs": [
+      "c:ge",
+      "c:lt"
+    ],
+    "evaluation_domain_ref": "eval:test",
+    "id": "claim:test",
+    "kind": "satisfiability",
+    "premise_refs": [
+      "c:ge",
+      "c:lt"
+    ],
+    "quantifier": "existential",
+    "status_claim": "UNSAT",
+    "subset_minimal_claim": true
+  },
+  "provenance": [
+    {
+      "derivation_rule": null,
+      "id": "prov:c:ge",
+      "kind": "direct",
+      "premise_refs": [],
+      "source_namespace": null,
+      "subject_ref": {
+        "id": "c:ge",
+        "kind": "constraint"
+      }
+    },
+    {
+      "derivation_rule": null,
+      "id": "prov:c:lt",
+      "kind": "direct",
+      "premise_refs": [],
+      "source_namespace": null,
+      "subject_ref": {
+        "id": "c:lt",
+        "kind": "constraint"
+      }
+    }
+  ],
+  "rejections": [],
+  "requirements": [
+    {
+      "activation": null,
+      "constraint": {
+        "operator": ">=",
+        "version": "2.0"
+      },
+      "evidence_refs": [],
+      "id": "req:pkg:ge",
+      "package": "pkg",
+      "parent_candidate_ref": null,
+      "raw": null
+    },
+    {
+      "activation": null,
+      "constraint": {
+        "operator": "<",
+        "version": "2.0"
+      },
+      "evidence_refs": [],
+      "id": "req:pkg:lt",
+      "package": "pkg",
+      "parent_candidate_ref": null,
+      "raw": null
+    }
+  ],
+  "resolution_policy": {
+    "cutoff_exclusions": [],
+    "format_policy": [],
+    "hash_policy": [],
+    "id": "policy:test",
+    "lockfile_preferences": [],
+    "prerelease_mode": "disallow",
+    "source_selection": [],
+    "universal_strategy": "single",
+    "version_selection": null
+  },
+  "resolver": {
+    "commit": null,
+    "name": "test-resolver",
+    "version": "1.0"
+  },
+  "runtime_contexts": [
+    {
+      "architecture": "x86_64",
+      "id": "env:py311",
+      "marker_values": [
+        [
+          "python_version",
+          "3.11"
+        ],
+        [
+          "sys_platform",
+          "linux"
+        ]
+      ],
+      "os": "linux",
+      "python_implementation": "CPython",
+      "python_version": "3.11"
+    }
+  ],
+  "schema": "resolvewhy-trace/1.0",
+  "semantic_constraints": [
+    {
+      "id": "c:ge",
+      "kind": "requirement",
+      "literals": [
+        {
+          "activation": null,
+          "artifact_ref": null,
+          "candidate_ref": null,
+          "kind": "requirement",
+          "operator": ">=",
+          "package": "pkg",
+          "runtime_context_ref": null,
+          "value": "2.0"
+        }
+      ],
+      "source_refs": [
+        {
+          "id": "req:pkg:ge",
+          "kind": "requirement"
+        },
+        {
+          "id": "obs:c:ge",
+          "kind": "evidence"
+        }
+      ]
+    },
+    {
+      "id": "c:lt",
+      "kind": "requirement",
+      "literals": [
+        {
+          "activation": null,
+          "artifact_ref": null,
+          "candidate_ref": null,
+          "kind": "requirement",
+          "operator": "<",
+          "package": "pkg",
+          "runtime_context_ref": null,
+          "value": "2.0"
+        }
+      ],
+      "source_refs": [
+        {
+          "id": "req:pkg:lt",
+          "kind": "requirement"
+        },
+        {
+          "id": "obs:c:lt",
+          "kind": "evidence"
+        }
+      ]
+    }
+  ],
+  "trace_scope": "single_environment"
+}
