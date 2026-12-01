@@ -4,12 +4,18 @@ Research prototype for formally verified explanations of dependency-resolution f
 
 ## Release-candidate support
 
-The proposed `0.1.0rc1` bounded library candidate supports Python 3.10, 3.11,
+The `0.1.0rc1` bounded library candidate supports Python 3.10, 3.11,
 and 3.12. Python 3.13 and later are not declared supported by this candidate.
 This scope does not establish a general package resolver, universal resolver
 compatibility, a hosted service, or general production readiness.
 
 ## Installation and quick start
+
+Download the wheel from the [0.1.0rc1 GitHub pre-release](https://github.com/Vaibhavs25/resolvewhy/releases/tag/v0.1.0rc1). From the download directory, install it with Python 3.10–3.12.
+
+```bash
+python -m pip install ./resolvewhy-0.1.0rc1-py3-none-any.whl
+```
 
 Install the production semantic core from a checkout:
 
