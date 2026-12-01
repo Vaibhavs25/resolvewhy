@@ -1,234 +1,95 @@
-# resolvewhy
+# ResolveWhy
 
-Research prototype for formally verified explanations of dependency-resolution failures from structured evidence.
+**Which Python package requirements conflict, and how can you check the explanation?** ResolveWhy reads a structured record of a dependency-resolution problem, checks the requirements against the recorded candidates, and explains the result. Someone else can replay that check without the original resolver or access to the package index.
 
-## Release-candidate support
+[Quick start](#installation-and-quick-start) · [Who uses it?](#who-uses-it) · [Bring your own trace](#bring-your-own-trace) · [Python API](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/PUBLIC_API.md)
 
-The `0.1.0rc1` bounded library candidate supports Python 3.10, 3.11,
-and 3.12. Python 3.13 and later are not declared supported by this candidate.
-This scope does not establish a general package resolver, universal resolver
-compatibility, a hosted service, or general production readiness.
+![Two requirements for pkg. Version 1.0 satisfies the requirement below 2.0. Version 2.0 satisfies the requirement at or above 2.0. Neither version satisfies both.](https://raw.githubusercontent.com/Vaibhavs25/resolvewhy/main/docs/assets/version-conflict.png)
+
+In this example, one requirement asks for `pkg >= 2.0` and another for `pkg < 2.0`. The trace records two available versions, 1.0 and 2.0. ResolveWhy checks both candidates and verifies that the two requirements conflict. It also checks that removing either requirement makes the remaining one satisfiable. That's what **subset-minimal** means here. [Inspect the example trace](https://github.com/Vaibhavs25/resolvewhy/blob/main/examples/version-conflict.json)
 
 ## Installation and quick start
 
-Install the [0.1.0rc1 release candidate from PyPI](https://pypi.org/project/resolvewhy/0.1.0rc1/) using Python 3.10–3.12.
+Install the [0.1.0rc1 release candidate](https://pypi.org/project/resolvewhy/0.1.0rc1/) with **Python 3.10, 3.11 or 3.12**. The core library has no third-party runtime dependencies.
 
 ```bash
 python -m pip install resolvewhy==0.1.0rc1
 ```
 
-Download the wheel from the [0.1.0rc1 GitHub pre-release](https://github.com/Vaibhavs25/resolvewhy/releases/tag/v0.1.0rc1). From the download directory, install it with Python 3.10–3.12.
-
-```bash
-python -m pip install ./resolvewhy-0.1.0rc1-py3-none-any.whl
-```
-
-Install the production semantic core from a checkout:
-
-```bash
-python -m pip install .
-```
-
-Install the optional pip/resolvelib adapter dependencies when using that
-adapter or its integration tests:
-
-```bash
-python -m pip install ".[pip-resolvelib]"
-```
-
-The canonical production fixture can be decoded, independently verified, and
-rendered without invoking a package resolver:
+**Try it immediately.** Run this Python snippet from any directory. The example trace ships inside the wheel.
 
 ```python
 from importlib.resources import files
+from resolvewhy.verification import verify_serialized
 
-from resolvewhy.explanation import build_explanation, render_explanation
-from resolvewhy.solving import SemanticProblem
-from resolvewhy.trace import deserialize_trace
-from resolvewhy.verification import verify
-
-fixture = files("resolvewhy").joinpath("production_trace.json")
-trace = deserialize_trace(fixture.read_bytes())
-result = verify(trace)
-problem = SemanticProblem.from_trace(
-    trace,
-    trace.semantic_constraints,
-    trace.runtime_contexts,
-    trace.proof_claim.quantifier,
-)
-print(render_explanation(build_explanation(problem, result)))
+trace = files("resolvewhy").joinpath("production_trace.json").read_bytes()
+result = verify_serialized(trace)
+print(result.status.value)
 ```
 
-Only `VERIFIED_SAT` and `VERIFIED_UNSAT` results are independently
-established within the declared finite fragment. `INSUFFICIENT_EVIDENCE` and
-`INVALID_TRACE` are conservative outcomes, not failed proof attempts to
-reinterpret as resolver results.
+The example prints `VERIFIED_SAT`. At least one candidate selection satisfies the requirements in the recorded environment.
 
-## Research status
+**Replay the conflict above.** Save the [raw example file](https://raw.githubusercontent.com/Vaibhavs25/resolvewhy/main/examples/version-conflict.json) as `version-conflict.json`. Run this from the folder where you saved it.
 
-**Technical validation:** complete for the declared finite semantic fragment.
-**H2d:** PARTIALLY SUPPORTED — bounded semantic portability.
-**H2e:** NOT TESTED — no substantive maintainer feedback was obtained.
-**Production implementation:** not established or approved by this research.
+```python
+from pathlib import Path
+from resolvewhy.verification import verify_serialized
 
-## Production implementation status
+result = verify_serialized(Path("version-conflict.json").read_bytes())
+print(result.status.value)
+print("Conflicting requirements:", ", ".join(result.core_ids))
+print("Subset-minimal:", result.minimality_verified)
+```
 
-**Phase 1 — Production Semantic Core:** complete.
+```text
+VERIFIED_UNSAT
+Conflicting requirements: c:ge, c:lt
+Subset-minimal: True
+```
 
-**Phase 2 — Production Trace Format:** extras-aware writes use `resolvewhy-trace/1.1`; strict historical `1.0` traces remain readable.
+The IDs point back to the two constraints in the JSON. To see the premises, candidates, evidence references and a readable verdict together, [render the full explanation](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/PUBLIC_API.md#render-a-report-from-a-trace).
 
-**Phase 3A — pip/resolvelib Adapter:** implemented and covered by controlled
-pip/resolvelib integration tests. The CI workflow runs the production suite,
-research tests, and reproducibility harness on the supported Linux and Windows
-Python versions. These checks validate the declared finite implementation; they
-do not establish general resolver correctness.
+## Who uses it?
 
-**Phase 4A — Production Independent Verifier:** implemented for the declared finite semantic fragment. The verifier independently reconstructs and evaluates supported production `resolvewhy-trace/1.0` and `1.1` traces and returns typed `VERIFIED_SAT`, `VERIFIED_UNSAT`, `INSUFFICIENT_EVIDENCE`, or `INVALID_TRACE` results. It does not import the research verifier or depend on a resolver.
+| If you are a… | What you can do |
+| --- | --- |
+| Packaging or developer-tool author | Capture structured resolver events and show users which requirements explain a failed resolution. |
+| Build or CI engineer | Save a trace with a failed build. A teammate can check the same version conflict later, even if the package index has changed. |
+| Python library maintainer | Ask for a trace with a dependency bug report. Inspect the exact version bounds and environment before changing a requirement. |
+| Researcher or educator | Construct small package graphs, change a constraint, and check how the verdict or the conflicting set changes. |
 
-Phase 4B — Independent Solver + Minimal-Core Engine: implemented and tested for the established finite semantic fragment. The reusable solver operates on a typed semantic problem, independently computes SAT/UNSAT, and provides deterministic subset-minimal core extraction and core verification. Phase 4B does not imply general production readiness. Unsupported semantics continue to fail closed. Phase 5 provides the explanation layer, and the supported Python API is documented in [PUBLIC_API.md](docs/PUBLIC_API.md). A CLI and additional resolver adapters remain future work.
+## Bring your own trace
 
-See `docs/PRODUCTION_SEMANTIC_CORE.md`, `docs/PRODUCTION_TRACE_FORMAT.md`, `docs/PRODUCTION_VERIFIER.md`, and `AI_BUILD_CONTEXT.md`.
+**If you already have a ResolveWhy JSON trace**, pass its bytes to `verify_serialized`, as in the conflict example. Use `result.category.value` for decisions in code, `result.issues` for diagnostics, or `result.to_json()` to save a report. Keep the input trace as well so others can replay the check. [Trace format](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/PRODUCTION_TRACE_FORMAT.md)
 
-## Production trace format
+**If you're building on resolvelib**, install the optional adapter and wrap your provider with the documented capture API. Supply the runtime context, package sources and evidence about which candidates were available. A plain `pip install` error message lacks the structured evidence the verifier needs. [Adapter integration guide](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/ADAPTER_PIP_RESOLVELIB.md)
 
-**Phase 2 — Production Trace Format:** implemented with `1.1` extras fields and strict `1.0` historical reads.
+```bash
+python -m pip install "resolvewhy[pip-resolvelib]==0.1.0rc1"
+```
 
-The production trace boundary provides deterministic UTF-8 JSON serialization and safe reconstruction of the typed semantic model. Unknown schema versions, unknown fields, malformed references, invalid enums, malformed markers, and invalid proof/coverage structures are rejected; incomplete evidence remains distinguishable from invalid structure.
+| Verdict | How to read it |
+| --- | --- |
+| `VERIFIED_SAT` | A valid selection exists within the recorded scope. |
+| `VERIFIED_UNSAT` | The requirements cannot all hold in that scope. Check `minimality_verified` before describing a reported conflict as subset-minimal. |
+| `INSUFFICIENT_EVIDENCE` | A conclusion is unavailable. Inspect the diagnostic category for missing evidence, unsupported rules or a resource limit. |
+| `INVALID_TRACE` | The evidence failed validation. Inspect the issue codes before retrying. |
+| `INTERNAL_ERROR` | A safe verification entry point caught an unexpected implementation failure. |
 
-For the documented Python integration surface, typed verification categories,
-safe diagnostic behavior, and pre-1.0 compatibility policy, see
-[`docs/PUBLIC_API.md`](docs/PUBLIC_API.md). The package remains a library: it
-does not provide a CLI, HTTP API, hosted service, or universal resolver adapter.
+## Scope and research
 
-See `docs/PRODUCTION_TRACE_FORMAT.md` and the canonical fixture at `tests/fixtures/production_trace.json`.
+This release is a **Python library** for finite, explicitly recorded candidate sets and environments. It supports documented version comparisons, parent-linked dependencies, selected markers and extras, and scope-specific coverage and provenance. Full pip compatibility, arbitrary build backends, complete lockfile semantics and unbounded environment reasoning remain outside the verified scope. The package exposes Python APIs. A CLI, hosted service and additional resolver adapters are future work. [Limitations](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/LIMITATIONS.md)
 
-## Research question
+The offline research harness replays 18 serialized fixtures, including two subset-minimal conflict checks, and runs 250 mutation cases and a 256-world projection experiment. These are repeatable checks over the recorded cases. Portability is partially supported in the tested cases (H2d). External maintainer validation (H2e) remains untested. [Reproducibility index](https://github.com/Vaibhavs25/resolvewhy/blob/main/research/REPRODUCIBILITY_INDEX.md) · [Research findings](https://github.com/Vaibhavs25/resolvewhy/blob/main/research/FINAL_RESEARCH_SYNTHESIS.md)
 
-The project asks whether sufficiently rich structured dependency-resolution evidence can be normalized into a small semantic trace from which an independent verifier can derive a formally checked explanation without parsing human-readable diagnostics or depending on native resolver state.
-
-The research separates:
-
-- **H1:** Given sufficiently rich structured evidence, can a downstream engine compute a verified subset-minimal explanation?
-- **H2:** Can resolver/tooling ecosystems expose sufficiently rich evidence in a stable and portable form for independent downstream use?
-
-## Strongest technical result
-
-Within the tested finite semantic fragment, a serialized trace can act as a self-contained proof-supporting evidence artifact. The independent verifier can reconstruct the semantic problem, respect runtime context, finite evaluation domains, policy, activation conditions, candidate/artifact distinctions, coverage attestations, provenance, and explicit proof claims, then independently classify SAT/UNSAT and verify subset-minimality without consulting the original resolver or external state.
-
-The research record reports **18/18 trace-only classification agreement**, **18/18 serialization round-trip agreement**, **18/18 isolated replays**, **2** independently rechecked nontrivial subset-minimal UNSAT proofs, **250** serialization mutations with zero incorrectly accepted verified proofs, and an extended **256-world** post-repair projection search with zero semantic collisions.
-
-The clean executable reproducibility runner currently regenerates the finite verifier fixture, its SAT/UNSAT and minimality checks, exactly 250 deterministic mutation cases, and the extended 256-world projection harness. The 18-case result remains historical research-record evidence rather than a fresh execution of every historical resolver incident; the 256-world projection search is part of the clean runner.
-
-These results are bounded experimental evidence, not universal correctness claims.
-
-## Reproducibility
-
-Run `python research/run_reproducibility.py` for the clean, network-free research-harness checks. See `research/REPRODUCIBILITY_INDEX.md` for the exact executable versus historical evidence boundary.
-
-## Proven semantic boundary
-
-### Inside the established guarantee
-
-- normalized version constraints and dependency conjunctions;
-- parent-linked dependency edges;
-- tested activation-marker semantics;
-- opaque/source-aware candidate identity;
-- candidate/artifact separation when artifact feasibility matters;
-- runtime context;
-- finite explicit evaluation domains;
-- singleton, existential, universal, and branch proof scopes within that finite domain model;
-- resolution policy where it changes admissibility;
-- scoped candidate-domain coverage and completeness attestation;
-- semantic constraints/literals;
-- evidence states and provenance;
-- explicit proof-claim binding;
-- independent SAT/UNSAT recomputation;
-- subset-minimality by individual deletion.
-
-### Supported only in reduced/tested form
-
-Nested and/or PEP 508 markers, arbitrary extras-marker combinations, wheel/sdist mixtures, local/editable/workspace candidates, hash constraints, lockfile restrictions, richer artifact-selection rules, and multi-dimensional environment partitions are semantically representable in the model, but their full interactions have not been independently established. The bounded extras model checks canonical requested/declared names and simple optional-edge contexts; missing or unknown metadata is not treated as an empty declaration.
-
-### Outside the current guarantee
-
-- arbitrary dynamic build-backend metadata generation;
-- hidden build-environment effects;
-- complete wheel/sdist build-selection and build-failure semantics;
-- complete cross-resolver hash/reproducibility semantics;
-- complete lockfile semantics;
-- implicit virtual/provided/system-package satisfaction relations;
-- symbolic or infinite environment-domain reasoning;
-- exhaustive arbitrary PEP 508 semantics;
-- future resolver-specific semantics not represented by the normalized model.
-
-"Outside the current guarantee" means **not established by the present evidence**, not impossible.
-
-## What H2d establishes
-
-The portability experiments support a bounded common semantic layer across the tested pip/resolvelib and uv evidence shapes, with source-level mappings for Poetry/Mixology and pipgrip/PubGrub.
-
-The evidence does **not** establish a stable public interchange API, ecosystem-wide wire compatibility, or identical native resolver semantics. Resolver-native derivation trees, decision levels, backjump state, provider internals, index machinery, and detailed rejection structures remain resolver-specific/namespaced.
-
-The projection-collision experiment also showed why explicit evaluation-domain semantics are necessary for multi-environment proof claims.
-
-## What H2e says
-
-H2e remains **NOT TESTED**. The project has no substantive maintainer response to incorporate into the technical conclusion. Four individualized outreach attempts were successfully sent; a fifth named maintainer was not contacted because the connected Outlook account was suspended. No silence, delivery state, generic acknowledgement, or failed contact is treated as evidence.
-
-The RFC therefore records technical questions for maintainer feedback, not endorsement claims.
-
-## Reproducibility
-
-The research harness is runnable without resolver packages, package indexes, or network access:
+Run the research harness offline from a repository checkout.
 
 ```bash
 python research/run_reproducibility.py
 ```
 
-The explicit research tests are:
+## Project resources
 
-```bash
-python -m unittest research.test_reproducibility
-```
-
-Run the production tests with:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-The current suite computes 18/18 deterministic serialized-fixture replay, 18/18 round trips, 18/18 hermetic replays, 2 executable subset-minimality checks, 250 mutation cases with zero false verified-proof acceptances, and 256 projection worlds with zero post-repair collisions.
-
-The 18-case replay is a deterministic serialized semantic fixture replay of the documented corpus classifications. It is not a fresh execution of all historical public resolver incidents. See `research/REPRODUCIBILITY_README.md` and `research/REPRODUCIBILITY_INDEX.md` for the exact evidence boundary.
-
-## Research artifacts
-
-Key research records are under research/, including:
-
-- FINAL_SEMANTIC_BOUNDARY.md
-- BOUNDARY_CASES.md
-- REAL_WORLD_TRACE_CORPUS.md
-- REAL_WORLD_TRACE_VALIDATION.md
-- H2D_CROSS_RESOLVER_VALIDATION.md
-- H2D_CONFORMANCE_MATRIX.md
-- PORTABLE_CORE_SUFFICIENCY.md
-- PORTABLE_CORE_MINIMALITY.md
-- TRACE_ONLY_FULL_CORPUS.md
-- TRACE_PROOF_CLAIM_FALSIFICATION.md
-- TRACE_PROOF_ARTIFACT_SPEC.md
-- TRACE_ARTIFACT_CONFORMANCE.md
-- REVISED_TRACE_SCHEMA.md
-
-The repository preserves earlier research documents so that discovered defects and their repairs remain auditable.
-
-## Status statement
-
-This repository is a research record. It does not claim a production resolver, ecosystem standard, maintainer endorsement, or production readiness.
-
-**Phase 5 — Human Explanation Layer:** implemented and tested for already independently verified semantic results. The deterministic explanation layer renders verified SAT/UNSAT, insufficient-evidence, and invalid-trace outcomes without trusting resolver diagnostics or establishing new proof claims. See docs/PRODUCTION_EXPLANATION.md.
-
-## Development and contributions
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, required
-checks, and rules for preserving the project's verification and research
-boundaries.
+- **Use the library** · [Python API and diagnostics](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/PUBLIC_API.md) · [Solver and conflict extraction](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/PRODUCTION_SOLVER.md) · [Explanation format](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/PRODUCTION_EXPLANATION.md)
+- **Get the release** · [PyPI](https://pypi.org/project/resolvewhy/) · [GitHub downloads and checksums](https://github.com/Vaibhavs25/resolvewhy/releases/tag/v0.1.0rc1) · [Release checklist](https://github.com/Vaibhavs25/resolvewhy/blob/main/docs/RELEASE_CHECKLIST.md)
+- **Work on ResolveWhy** · [Development setup and tests](https://github.com/Vaibhavs25/resolvewhy/blob/main/CONTRIBUTING.md) · [Report a security issue](https://github.com/Vaibhavs25/resolvewhy/blob/main/SECURITY.md) · [MIT license](https://github.com/Vaibhavs25/resolvewhy/blob/main/LICENSE)
