@@ -1430,7 +1430,10 @@ def _precheck_json_limits(raw: bytes) -> None:
 
 def _parse_json(data: str | bytes | bytearray) -> dict[str, Any]:
     if isinstance(data, str):
-        raw = data.encode("utf-8")
+        try:
+            raw = data.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise TraceDecodeError("trace must be valid UTF-8") from exc
     elif isinstance(data, (bytes, bytearray)):
         raw = bytes(data)
     else:
