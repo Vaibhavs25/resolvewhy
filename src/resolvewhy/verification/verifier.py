@@ -663,7 +663,7 @@ def verify_safe(trace: Trace) -> VerificationResult:
         return verify(trace)
     except Exception:  # noqa: BLE001 - this is the explicit safe public boundary.
         return _base_result(
-            trace if isinstance(trace, Trace) else None,
+            None,
             status=VerificationStatus.INTERNAL_ERROR,
             issues=(
                 _issue(
